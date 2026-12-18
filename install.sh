@@ -53,33 +53,66 @@ fi
 cd "$repo"
 [[ -f .chezmoiroot ]] || { echo "Missing .chezmoiroot in $repo" >&2; exit 1; }
 chezmoi --version
-if [[ -L "$HOME/.config" ]]; then
-  echo "Please migrate the ~/.config directory symlink first." >&2
-  exit 1
-fi
+replace_link_with_copy() {
+  local target=$1 staging
+  staging=$(mktemp -d "$HOME/.dotfiles-migration.XXXXXXXX")
+  if [[ -d "$target" ]]; then
+    cp -Rp "$target/." "$staging/data" || {
+      echo "Could not copy $target. Partial copy: $staging/data" >&2
+      return 1
+    }
+  elif ! cp -pL "$target" "$staging/data"; then
+    echo "Could not copy $target. Partial copy: $staging/data" >&2
+    return 1
+  fi
 
-# Only detach links created by the previous installer. Preserve local files
-# (e.g. Vim sessions and Karabiner backups) left in the old directories.
+  mv "$target" "$staging/original-link"
+  if ! mv "$staging/data" "$target"; then
+    mv "$staging/original-link" "$target"
+    return 1
+  fi
+  unlink "$staging/original-link"
+  rmdir "$staging"
+}
+
+# Match links from the old installer, including equivalent relative links.
 detach_link() {
-  local target="$HOME/$1" old="$repo/$1" tmp
-  [[ -L "$target" && "$(readlink "$target")" == "$old" ]] || return 0
+  local target="$HOME/$1" old="$repo/$1" link link_dir old_dir
+  [[ -L "$target" ]] || return 0
+  link=$(readlink "$target")
+  if [[ "$link" != "$old" ]]; then
+    [[ "${link##*/}" == "${old##*/}" ]] || return 0
+    [[ "$link" == /* ]] || link="${target%/*}/$link"
+    link_dir=$(cd -P -- "${link%/*}" 2>/dev/null && pwd) || return 0
+    old_dir=$(cd -P -- "${old%/*}" 2>/dev/null && pwd) || return 0
+    [[ "$link_dir" == "$old_dir" ]] || return 0
+  fi
   echo "Migrating $target"
-  if [[ -d "$old" ]]; then
-    tmp=$(mktemp -d "$HOME/.dotfiles-migration.XXXXXXXX")
-    cp -Rp "$old" "$tmp/data"
-    unlink "$target"
-    mv "$tmp/data" "$target"
-    rmdir "$tmp"
+  if [[ -d "$target" || -f "$target" ]]; then
+    replace_link_with_copy "$target"
+  elif [[ -e "$target" ]]; then
+    echo "Cannot copy $target: the symlink target is not a regular file or directory." >&2
+    return 1
   else
     unlink "$target"
   fi
 }
 
+if [[ -L "$HOME/.config" ]]; then
+  if [[ ! -d "$HOME/.config" ]]; then
+    echo "Cannot migrate $HOME/.config: the symlink does not point to a directory." >&2
+    exit 1
+  fi
+  echo "Migrating $HOME/.config"
+  replace_link_with_copy "$HOME/.config"
+fi
+
 for source in home/dot_*; do
   [[ $source == home/dot_config ]] || detach_link ".${source#home/dot_}"
 done
-for source in home/dot_config/*; do
-  detach_link ".config/${source##*/}"
+# The old installer linked every top-level entry, including local-only settings.
+for target in "$HOME/.config/"* "$HOME/.config/".[!.]* "$HOME/.config/"..?*; do
+  detach_link ".config/${target##*/}"
 done
 chezmoi --source "$repo" apply
 if $apply_only; then exit 0; fi
