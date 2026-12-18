@@ -1,4 +1,4 @@
-#/usr/bin/bash
+#!/bin/bash
 
 ## main-vertical to right
 function main_vertical_right() {

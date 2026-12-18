@@ -2,7 +2,7 @@
 local wezterm = require("wezterm")
 local path_utils = require("path_util")
 local gpus = wezterm.gui.enumerate_gpus()
-local sound_path = path_utils.normalize("~/dotfiles/misc/sounds/notification1.mp3")
+local sound_path = path_utils.normalize("~/.config/wezterm/sounds/notification1.mp3")
 
 wezterm.on('bell', function()
   wezterm.background_child_process { '/usr/bin/afplay', sound_path }

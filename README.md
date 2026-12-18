@@ -11,65 +11,62 @@ macOS向けの開発環境構築用dotfilesです。Neovim、tmux、zsh、各種
 - **開発ツール**: Docker, Kubernetes, Go, Python, Node.js, Ruby
 - **便利ツール**: fzf, ripgrep, lazygit, bat, eza, ghq
 
-## クイックスタート
+## 既存の ~/dotfiles から移行する
+
+このリポジトリでは `.chezmoiroot` で管理元を `home/` に限定しています。
+従来のリンク先にあった設定ファイルは移動済みです。移行後の初回は次の手順でリンクを切り替えてください。
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/seiyeah78/dotfiles/master/install.sh | sh
-```
-
-このコマンドは以下を実行します：
-
-1. Command Line Developer Toolsのインストール (macOS)
-2. リポジトリのクローン (`~/dotfiles`)
-3. dotfilesのシンボリックリンク作成
-4. Homebrewのインストール
-5. Brewfileからのパッケージインストール (オプション)
-6. miseのセットアップ (Python, Ruby, Node.js, AWS CLI等)
-
-## 手動インストール
-
-### 1. リポジトリのクローン
-
-```sh
-git clone --recursive https://github.com/seiyeah78/dotfiles.git ~/dotfiles
 cd ~/dotfiles
+brew install chezmoi  # 未導入の場合
+./install.sh --apply-only
+chezmoi --source "$PWD" verify
 ```
 
-### 2. インストールスクリプトの実行
+`--apply-only` は旧インストーラーがこのリポジトリに張った管理対象のリンクを外し、
+chezmoi で設定を配置します。旧ディレクトリに残ったセッションやバックアップは
+ホーム側にコピーし、元のデータも残します。既存ファイルの上書きを確認されたら差分を確認してください。
+管理対象外のリンクは引き続き元の場所を参照するため、旧 `.config/` は削除しないでください。
+
+## 新しい Mac でのセットアップ
+
 ```sh
-# dotfilesのシンボリックリンクのみ
-./install.sh
-
-# Brewfileからパッケージもインストール
+git clone https://github.com/seiyeah78/dotfiles.git ~/dotfiles
+cd ~/dotfiles
 ./install.sh -i
-
-# Command Line Toolsの更新も実行
-./install.sh --update-commandline-tools
 ```
 
-## ディレクトリ構成
+`install.sh` は Command Line Tools、Homebrew、chezmoi を準備し、
+設定を適用して mise と zinit をセットアップします。`-i` で Brewfile も適用します。
+Command Line Tools の更新を確認する場合は `--update-commandline-tools` を追加します。
 
+## 日常の操作
+
+`~/dotfiles` を使い続ける場合は `--source` でリポジトリを指定します。
+新規環境で chezmoi と必要なツールが導入済みなら、
+`chezmoi init --apply seiyeah78/dotfiles` で標準の管理元を使うこともできます。
+その場合は以下の `--source "$HOME/dotfiles"` を省略できます。
+
+```sh
+# 管理元を編集して差分を確認、反映
+chezmoi --source "$HOME/dotfiles" edit ~/.zshrc
+chezmoi --source "$HOME/dotfiles" diff
+chezmoi --source "$HOME/dotfiles" apply
+
+# ホーム側で変更したファイルを管理元に取り込む
+chezmoi --source "$HOME/dotfiles" re-add ~/.config/nvim/lazy-lock.json
 ```
-~/dotfiles/
-├── .config/
-│   ├── nvim/           # Neovim設定 (Lua)
-│   ├── wezterm/        # WezTerm設定
-│   ├── kitty/          # Kitty設定
-│   └── crush/          # Crush AI設定
-├── .hammerspoon/       # Hammerspoon (macOS自動化)
-├── tmux/               # tmux設定ファイル
-├── vscode/             # VSCode設定
-├── iterm2/             # iTerm2カラースキーム
-├── lazygit/            # lazygit設定
-├── bat/                # bat設定
-├── .zshrc              # zsh設定
-├── .zshenv             # zsh環境変数
-├── .tmux.conf          # tmux設定
-├── .gitconfig          # git設定
-├── Brewfile            # Homebrewパッケージリスト
-├── aqua.yaml           # aquaパッケージリスト
-└── install.sh          # インストールスクリプト
-```
+
+設定は原則として通常ファイルとして配置されます。認証情報などを取り込まないよう、
+新規追加時は `chezmoi add` に対象ファイルを個別に指定してください。
+
+| 管理元 | 配置先 |
+| --- | --- |
+| `home/dot_zshrc` | `~/.zshrc` |
+| `home/dot_gitignore` | `~/.gitignore`（リポジトリ用の `.gitignore` とは別管理） |
+| `home/dot_config/nvim/` | `~/.config/nvim/` |
+| `home/dot_config/nvim/symlink_after` | `~/.config/nvim/after` → `../../.vim/after` |
+| `home/dot_config/tmux/executable_layout.sh` | `~/.config/tmux/layout.sh`（実行可能） |
 
 ## 主要設定
 
@@ -82,15 +79,15 @@ cd ~/dotfiles
 - **UI**: Snacks.nvim, lualine
 - **ファジーファインダー**: fzf-lua
 
-設定ファイル: `.config/nvim/`
+設定ファイル: `~/.config/nvim/`
 
 ### tmux
 
 - プレフィックスキー: `Ctrl+a`
-- ステータスライン設定: `tmux/statusline.conf`
+- ステータスライン設定: `~/.config/tmux/statusline.conf`
 - マウスサポート有効
 
-設定ファイル: `.tmux.conf`, `tmux/`
+設定ファイル: `.tmux.conf`, `~/.config/tmux/`
 
 ### zsh
 
@@ -148,7 +145,7 @@ gitで管理しないプライベート設定は以下に配置：
 
 ### Neovim設定の拡張
 
-`.config/nvim/lua/plugins/` 配下にLuaファイルを追加することで、lazy.nvim経由でプラグインを追加できます。
+`~/.config/nvim/lua/plugins/` 配下にLuaファイルを追加することで、lazy.nvim経由でプラグインを追加できます。
 
 ### Brewfileのカスタマイズ
 
@@ -168,15 +165,6 @@ xcode-select --install
 ./install.sh --update-commandline-tools
 ```
 
-### シンボリックリンクが作成されない
-
-既存ファイルがある場合は手動で削除またはバックアップ：
-
-```sh
-mv ~/.zshrc ~/.zshrc.backup
-ln -snfv ~/dotfiles/.zshrc ~
-```
-
 ### Homebrewのパス問題 (Apple Silicon)
 
 ```sh
@@ -189,8 +177,6 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 rm ~/.zcompdump*
 exec zsh
 ```
-
-[image](image.png)
 
 ## 必要要件
 
