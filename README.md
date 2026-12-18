@@ -140,9 +140,6 @@ chezmoi re-add ~/.config/nvim/lazy-lock.json
 - Node.js (+ yarn)
 - Ruby (+ ruby-lsp)
 
-Node.js は `22.23` 系の最新パッチを使います。`./install.sh` を再実行すると Node.js のパッチも更新します。
-Node.js だけを更新する場合は `mise upgrade node` を実行してください。
-
 ## カスタマイズ
 
 ### プライベート設定の追加
@@ -200,7 +197,7 @@ exec zsh
 ## 参考
 
 - [Neovim](https://neovim.io/)
-- [zinit](https://github.com/zdharma-continuum/zinit)
 - [Homebrew](https://brew.sh/)
+- [zinit](https://github.com/zdharma-continuum/zinit)
 - [mise](https://mise.jdx.dev/)
 - [aqua](https://aquaproj.github.io/)
