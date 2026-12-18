@@ -26,6 +26,7 @@ coc-settings.json
 !.config/nvim/
 !my_alt_functions.json
 !my_application_functions.json
+!.config/chezmoi/chezmoi.toml
 silicon*
 .tool-versions
 .ipynb_checkpoints

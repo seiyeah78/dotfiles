@@ -31,31 +31,36 @@ chezmoi --source "$PWD" verify
 
 ## 新しい Mac でのセットアップ
 
+リポジトリを取得して `./install.sh` を実行します。
+
 ```sh
 git clone https://github.com/seiyeah78/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-./install.sh -i
+./install.sh
 ```
 
-`install.sh` は Command Line Tools、Homebrew、chezmoi を準備し、
-設定を適用して mise と zinit をセットアップします。`-i` で Brewfile も適用します。
-Command Line Tools の更新を確認する場合は `--update-commandline-tools` を追加します。
+`install.sh` は Command Line Tools と Homebrew を準備し、chezmoi の標準の管理元
+（通常は `~/.local/share/chezmoi`）を初期化します。続けて設定、Brewfile のパッケージ、
+mise のツール、zinit、kubectl のプラグインマネージャー Krew をセットアップします。
+Krew には `ctx`、`ns`、`view-secret`、`resource-capacity`、`rbac-tool` をインストールします。
+初期化後は `chezmoi cd` で管理元に移動できます。
+既に管理元を初期化済みなら、そこで `./install.sh` を実行できます。
+再実行時、Homebrew は不足しているパッケージをインストールします。既存パッケージは依存関係で必要な場合に更新されます。
 
 ## 日常の操作
 
-`~/dotfiles` を使い続ける場合は `--source` でリポジトリを指定します。
-新規環境で chezmoi と必要なツールが導入済みなら、
-`chezmoi init --apply seiyeah78/dotfiles` で標準の管理元を使うこともできます。
-その場合は以下の `--source "$HOME/dotfiles"` を省略できます。
+標準の管理元では、初期化後に以下のコマンドをそのまま使えます。
+以前 `sourceDir` を設定した場合は、`chezmoi edit-config` でその行を削除すると標準の管理元に戻ります。
+`~/dotfiles` のチェックアウトを明示的に使う場合は、`--source "$HOME/dotfiles"` を指定します。
 
 ```sh
 # 管理元を編集して差分を確認、反映
-chezmoi --source "$HOME/dotfiles" edit ~/.zshrc
-chezmoi --source "$HOME/dotfiles" diff
-chezmoi --source "$HOME/dotfiles" apply
+chezmoi edit ~/.zshrc
+chezmoi diff
+chezmoi apply
 
 # ホーム側で変更したファイルを管理元に取り込む
-chezmoi --source "$HOME/dotfiles" re-add ~/.config/nvim/lazy-lock.json
+chezmoi re-add ~/.config/nvim/lazy-lock.json
 ```
 
 設定は原則として通常ファイルとして配置されます。認証情報などを取り込まないよう、
@@ -134,6 +139,9 @@ chezmoi --source "$HOME/dotfiles" re-add ~/.config/nvim/lazy-lock.json
 - Python (+ poetry)
 - Node.js (+ yarn)
 - Ruby (+ ruby-lsp)
+
+Node.js は `22.23` 系の最新パッチを使います。`./install.sh` を再実行すると Node.js のパッチも更新します。
+Node.js だけを更新する場合は `mise upgrade node` を実行してください。
 
 ## カスタマイズ
 
